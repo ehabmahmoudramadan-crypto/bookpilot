@@ -28,4 +28,4 @@ jobs:
           git add -A
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git commit -m "import-source: unpacked the BookPilot source tree"
-          git push
+          git push origin HEAD:main
