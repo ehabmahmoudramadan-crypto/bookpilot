@@ -1,0 +1,35 @@
+name: import-source
+
+# One-shot: unpacks source.zip into the repository root and commits it, so the
+# source is a browsable tree instead of an archive. Delete this workflow and
+# source.zip once the import has run.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'source.zip'
+      - '.github/workflows/import-source.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    if: ${{ !contains(github.event.head_commit.message, 'import-source: unpacked') }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the source archive
+        run: |
+          if [ ! -f source.zip ]; then echo "no source.zip"; exit 0; fi
+          unzip -o -q source.zip -d .
+          rm -f source.zip
+      - name: Commit the tree
+        run: |
+          git config user.name "bookpilot-import"
+          git config user.email "bookpilot-import@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "import-source: unpacked the BookPilot source tree"
+          git push
