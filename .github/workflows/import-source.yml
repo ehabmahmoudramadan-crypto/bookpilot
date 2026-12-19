@@ -7,9 +7,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - 'source.zip'
-      - '.github/workflows/import-source.yml'
 
 permissions:
   contents: write
@@ -17,12 +14,11 @@ permissions:
 jobs:
   import:
     runs-on: ubuntu-latest
-    if: ${{ !contains(github.event.head_commit.message, 'import-source: unpacked') }}
     steps:
       - uses: actions/checkout@v4
       - name: Unpack the source archive
         run: |
-          if [ ! -f source.zip ]; then echo "no source.zip"; exit 0; fi
+          if [ ! -f source.zip ]; then echo "no source.zip, nothing to do"; exit 0; fi
           unzip -o -q source.zip -d .
           rm -f source.zip
       - name: Commit the tree
