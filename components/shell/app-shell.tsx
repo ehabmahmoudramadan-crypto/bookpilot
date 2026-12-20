@@ -5,10 +5,11 @@ import { useBook } from '@/lib/data/store';
 import { SidebarBrand, SidebarFooter, SidebarNav } from './sidebar';
 import { Topbar } from './topbar';
 import { NewBookingDialog } from '@/components/booking-dialog';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { me, loading, error } = useBook();
+  const { me, loading, error, noWorkspace, email, signOut } = useBook();
   const router = useRouter();
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
@@ -33,6 +34,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="mt-6 grid gap-4 md:grid-cols-3">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton h-28" />)}</div>
             <div className="mt-4 skeleton h-72" />
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (noWorkspace) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-canvas px-5">
+        <div className="w-full max-w-[440px] rounded-card border border-line bg-surface p-7 shadow-card">
+          <p className="eyebrow">No workspace on this account</p>
+          <h1 className="h1 mt-1.5">This account has no BookPilot workspace</h1>
+          <p className="mt-2 text-[13px] leading-relaxed text-muted">
+            You are signed in as <span className="font-semibold text-charcoal">{email ?? 'this account'}</span>, which belongs to another product on this domain. BookPilot keeps its own session, so this is either an account from a different app or a BookPilot login that has not finished setup.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button asChild><a href={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/onboarding/`}>Create a workspace</a></Button>
+            <Button variant="outline" onClick={signOut}>Sign out</Button>
+          </div>
+          <p className="mt-4 text-[11.5px] leading-relaxed text-subtle">Creating a workspace is free and takes ten seconds. Signing out returns you to the BookPilot sign-in screen.</p>
         </div>
       </div>
     );
