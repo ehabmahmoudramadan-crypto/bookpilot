@@ -15,7 +15,8 @@ It runs on a real backend: Supabase Postgres with Auth and row-level security. T
 | --- | --- |
 | Framework | Next.js 15 (App Router, static export) |
 | Language | TypeScript |
-| Styling | Tailwind CSS 3.4, design tokens in `:root` |
+| Styling | Tailwind CSS 3.4, design tokens in `:root` — the "Calm & Trustworthy" palette: canvas `#F7FAF9`, surface `#FFFFFF`, deep green `#164E45`, primary `#0F9D83`, mint `#BFE9DC`, accent `#E8B66B` |
+| Type | Inter for text, DM Sans for headings, IBM Plex Sans Arabic for Arabic |
 | Components | shadcn-style Radix primitives in `components/ui` |
 | Motion | Framer Motion 11 |
 | Charts | Recharts 2.13 |
@@ -24,7 +25,7 @@ It runs on a real backend: Supabase Postgres with Auth and row-level security. T
 
 ## Pages
 
-`/login` sign in, create an account, demo · `/onboarding` first-run business setup · `/overview` dashboard · `/calendar` week and day calendar with drag-to-reschedule · `/bookings` list with search, filters and CSV export · `/services` · `/staff` roster, weekly hours, time off · `/customers` records with history and notes · `/reports` utilisation, revenue, outcomes, peak hours · `/settings` business, booking policy, public page, team roles · `/pricing` · `/pilot` · `/book/?b=<slug>` the public booking page.
+`/calendar` week and day calendar, free hours and booked appointments, drag-to-reschedule, countdown to the next appointment · `/appointments` list with search, filters and CSV export · `/customers` records with history and notes · `/services` · `/staff` roster, weekly hours, time off · `/branches` locations and who works there · `/payments` deposits, balances, no-show fees and refunds · `/notifications` what needs a decision today · `/analytics` utilisation, revenue, outcomes, peak hours · `/settings` business, booking policy, public page, team roles · `/book/?b=<slug>` the public booking page · `/login`, `/onboarding` sign-in and first-run setup · `/pricing`, `/pilot` the public pages.
 
 ## Accounts
 
@@ -41,11 +42,13 @@ SQL lives in `sql/`, run in order in the Supabase SQL editor on a fresh project:
 
 - `01_schema.sql` — ten `bp_` tables, tenant helper functions, row-level security, the `bp_create_business` signup function and the four public booking functions.
 - `02_seed.sql` — Glow Studio (4 staff, 6 services, 18 customers, ~400 bookings of history and two weeks ahead), Northside Barbers (second tenant), and the four demo accounts.
-- `03_tenant_b.sql` — optional check script that proves the second tenant sees none of the first tenant's rows.
+- `03_branches.sql` — the branch table, staff and booking branch links, policies, and the two seeded locations.
+
+A `source-<date>.zip` pushed to the repository root is unpacked into the tree by the `import-source` workflow; `deploy-pages` builds the site in CI (`npm ci && npm run build`) and publishes `out/` to GitHub Pages, so there is no checked-in build artifact to go stale.
 
 ### Tables
 
-`bp_businesses`, `bp_staff`, `bp_services`, `bp_service_staff`, `bp_availability`, `bp_time_off`, `bp_customers`, `bp_bookings`, `bp_payments`, `bp_activity`.
+`bp_businesses`, `bp_branches`, `bp_staff`, `bp_services`, `bp_service_staff`, `bp_availability`, `bp_time_off`, `bp_customers`, `bp_bookings`, `bp_payments`, `bp_activity`.
 
 ### Tenant isolation
 
