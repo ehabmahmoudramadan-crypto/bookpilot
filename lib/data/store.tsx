@@ -34,6 +34,8 @@ interface Ctx {
   db: Db;
   loading: boolean;
   error: string | null;
+  noWorkspace: boolean;
+  email: string | null;
   refresh: () => Promise<void>;
   insert: (table: keyof Db, row: Record<string, any>) => Promise<any | null>;
   insertMany: (table: keyof Db, rows: Record<string, any>[]) => Promise<any[] | null>;
@@ -55,6 +57,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [db, setDb] = useState<Db>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [noWorkspace, setNoWorkspace] = useState(false);
+  const [email, setEmail] = useState<string | null>(null);
   const router = useRouter();
   const pathname = usePathname();
   const mounted = useRef(true);
@@ -102,12 +106,17 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       if (cancelled) return;
       if (sErr) { setError(sErr.message); setLoading(false); return; }
       if (!staffRow) {
+        // signed in, but this account owns no BookPilot workspace (for example a
+        // session left behind by another product on the same origin)
+        setEmail(session.user.email ?? null);
+        setNoWorkspace(true);
         setLoading(false);
-        if (!pathname.startsWith('/onboarding')) router.replace('/onboarding/');
         return;
       }
+      setNoWorkspace(false);
       setError(null);
       setMe(staffRow as Staff);
+      setEmail(session.user.email ?? null);
       await loadAll(staffRow as Staff);
       if (cancelled) return;
       setLoading(false);
@@ -194,7 +203,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     if (err) { setError(err.message); toast.error(err.message); return false; }
     if (data) {
       const { data: staffRow } = await sb.from('bp_staff').select('*').eq('user_id', (await sb.auth.getUser()).data.user?.id ?? '').maybeSingle();
-      if (staffRow) { setMe(staffRow as Staff); await loadAll(staffRow as Staff); }
+      if (staffRow) { setMe(staffRow as Staff); setNoWorkspace(false); await loadAll(staffRow as Staff); }
     }
     return true;
   }, [loadAll]);
@@ -205,8 +214,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const value = useMemo<Ctx>(() => ({
-    me, business, db, loading, error, refresh, insert, insertMany, update, remove, logActivity, saveBusiness, createBusiness, signOut,
-  }), [me, business, db, loading, error, refresh, insert, insertMany, update, remove, logActivity, saveBusiness, createBusiness, signOut]);
+    me, business, db, loading, error, noWorkspace, email, refresh, insert, insertMany, update, remove, logActivity, saveBusiness, createBusiness, signOut,
+  }), [me, business, db, loading, error, noWorkspace, email, refresh, insert, insertMany, update, remove, logActivity, saveBusiness, createBusiness, signOut]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
