@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* AgencyOS palette - the user's system */
+  --canvas: #f7f7f5;
+  --surface: #ffffff;
+  --charcoal: #242424;
+  --primary: #7657e8;
+  --primary-soft: #f0ecfd;
+  --primary-ink: #4d35b8;
+  --lavender: #d9d1ff;
+  --mint: #c4e7d4;
+  --line: #e8e6e1;
+  --muted: #6f6d68;
+  --subtle: #9b9892;
+
+  --radius-card: 14px;
+  --sidebar-w: 252px;
+  --topbar-h: 68px;
+  --main-pad: 28px;
+}
+
+* { border-color: var(--line); }
+
+html, body {
+  background: var(--canvas);
+  color: var(--charcoal);
+  font-feature-settings: 'ss01' on, 'cv11' on;
+  -webkit-font-smoothing: antialiased;
+}
+
+body { font-family: var(--font-manrope), var(--font-inter), system-ui, sans-serif; }
+
+::selection { background: var(--lavender); color: var(--charcoal); }
+
+/* scrollbars */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #dcd9d2; border-radius: 8px; border: 3px solid var(--canvas); }
+::-webkit-scrollbar-track { background: transparent; }
+
+@layer components {
+  .card {
+    @apply bg-surface rounded-card border border-line shadow-card;
+  }
+  .card-pad { padding: 22px 24px; }
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-subtle;
+  }
+  .h1 { @apply text-[26px] leading-[1.15] font-semibold tracking-[-0.02em] text-charcoal; }
+  .h2 { @apply text-[18px] leading-tight font-semibold tracking-[-0.01em] text-charcoal; }
+  .body-sm { @apply text-[13px] leading-relaxed text-muted; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .focus-ring {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-surface;
+  }
+
+  .skeleton {
+    @apply relative overflow-hidden bg-[#efede8] rounded-lg;
+  }
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.75), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+
+  .table-row { height: 56px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
