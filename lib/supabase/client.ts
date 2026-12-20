@@ -19,7 +19,14 @@ let client: SupabaseClient | null = null;
 export function getSupabase(): SupabaseClient {
   if (!client) {
     client = createClient(url, publishableKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      auth: {
+        // Every product in this portfolio is served from the same github.io origin,
+        // so the default storage key would let one product pick up another's session.
+        storageKey: 'bookpilot-auth',
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
     });
   }
   return client;
