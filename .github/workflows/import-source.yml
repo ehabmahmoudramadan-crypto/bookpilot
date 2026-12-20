@@ -25,7 +25,7 @@ jobs:
         run: |
           git config user.name "bookpilot-import"
           git config user.email "bookpilot-import@users.noreply.github.com"
-          git add -A
+          git add -A -- . ':(exclude).github'
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git commit -m "import-source: unpacked the BookPilot source tree"
           git push origin HEAD:main
