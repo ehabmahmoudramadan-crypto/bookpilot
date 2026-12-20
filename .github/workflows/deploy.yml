@@ -15,22 +15,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Build the static export
+        run: npm run build
+        env:
+          NEXT_PUBLIC_BASE_PATH: /bookpilot
+          NEXT_PUBLIC_SUPABASE_URL: https://upwroomfdghoipaegyrz.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_mPOEaDiEZj2G-uSS-hmDjw_oP5KoA0t
+          NEXT_PUBLIC_DEMO_EMAIL: demo@bookpilot.app
+          NEXT_PUBLIC_DEMO_PASSWORD: BookPilot2026!
+      - name: Pages marker
+        run: touch out/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
   deploy:
+    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Unpack the static build
-        run: |
-          mkdir -p _site
-          tar -xzf site-build.tar.gz -C _site
-          touch _site/.nojekyll
-          ls _site | head
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
