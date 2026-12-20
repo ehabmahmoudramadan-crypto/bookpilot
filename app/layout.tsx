@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { Manrope, Inter, Alexandria } from 'next/font/google';
+import { Inter, DM_Sans, IBM_Plex_Sans_Arabic } from 'next/font/google';
 import './globals.css';
 import { Providers } from '@/components/providers';
 
-const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope', display: 'swap' });
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
-const alexandria = Alexandria({ subsets: ['arabic', 'latin'], variable: '--font-alexandria', display: 'swap' });
+const dmSans = DM_Sans({ subsets: ['latin'], variable: '--font-dm-sans', display: 'swap' });
+const arabic = IBM_Plex_Sans_Arabic({ subsets: ['arabic', 'latin'], weight: ['400', '500', '600', '700'], variable: '--font-arabic', display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'BookPilot — Bookings for service businesses',
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${manrope.variable} ${inter.variable} ${alexandria.variable}`}>
+    <html lang="en" className={`${inter.variable} ${dmSans.variable} ${arabic.variable}`}>
       <body>
         <Providers>{children}</Providers>
       </body>

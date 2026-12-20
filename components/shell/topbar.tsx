@@ -45,7 +45,7 @@ export function Topbar({ onMenu, onNewBooking }: { onMenu: () => void; onNewBook
       .slice(0, 4)
       .forEach((b) => {
         const cust = db.customers.find((c) => c.id === b.customer_id);
-        hits.push({ kind: 'Booking', label: `${b.reference} · ${cust?.name ?? 'Guest'}`, sub: dayLabel(b.starts_at, tz), href: `/bookings/?b=${b.id}`, icon: CalendarDays });
+        hits.push({ kind: 'Booking', label: `${b.reference} · ${cust?.name ?? 'Guest'}`, sub: dayLabel(b.starts_at, tz), href: `/appointments/?b=${b.id}`, icon: CalendarDays });
       });
     db.services.filter((s) => s.name.toLowerCase().includes(term)).slice(0, 3).forEach((s) =>
       hits.push({ kind: 'Service', label: s.name, sub: `${s.duration_min} min`, href: `/services/?s=${s.id}`, icon: Scissors }));

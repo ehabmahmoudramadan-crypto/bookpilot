@@ -3,18 +3,19 @@
 @tailwind utilities;
 
 :root {
-  /* AgencyOS palette - the user's system */
-  --canvas: #f7f7f5;
+  /* BookPilot palette - "Calm & Trustworthy" */
+  --canvas: #f7faf9;
   --surface: #ffffff;
-  --charcoal: #242424;
-  --primary: #7657e8;
-  --primary-soft: #f0ecfd;
-  --primary-ink: #4d35b8;
-  --lavender: #d9d1ff;
-  --mint: #c4e7d4;
-  --line: #e8e6e1;
-  --muted: #6f6d68;
-  --subtle: #9b9892;
+  --charcoal: #164e45;
+  --primary: #0f9d83;
+  --primary-soft: #e6f4f1;
+  --primary-ink: #0b7a66;
+  --lavender: #bfe9dc; /* kept for the shared token set: now the mint surface */
+  --mint: #bfe9dc;
+  --accent: #e8b66b;
+  --line: #e3ebe8;
+  --muted: #5c6b67;
+  --subtle: #8b9a96;
 
   --radius-card: 14px;
   --sidebar-w: 252px;
@@ -31,13 +32,13 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-body { font-family: var(--font-manrope), var(--font-inter), system-ui, sans-serif; }
+body { font-family: var(--font-inter), var(--font-dm-sans), system-ui, sans-serif; }
 
-::selection { background: var(--lavender); color: var(--charcoal); }
+::selection { background: var(--mint); color: var(--charcoal); }
 
 /* scrollbars */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: #dcd9d2; border-radius: 8px; border: 3px solid var(--canvas); }
+::-webkit-scrollbar-thumb { background: #cfdedb; border-radius: 8px; border: 3px solid var(--canvas); }
 ::-webkit-scrollbar-track { background: transparent; }
 
 @layer components {
@@ -48,8 +49,8 @@ body { font-family: var(--font-manrope), var(--font-inter), system-ui, sans-seri
   .eyebrow {
     @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-subtle;
   }
-  .h1 { @apply text-[26px] leading-[1.15] font-semibold tracking-[-0.02em] text-charcoal; }
-  .h2 { @apply text-[18px] leading-tight font-semibold tracking-[-0.01em] text-charcoal; }
+  .h1 { @apply text-[26px] leading-[1.15] font-semibold tracking-[-0.02em] text-charcoal; font-family: var(--font-dm-sans), var(--font-inter), system-ui, sans-serif; }
+  .h2 { @apply text-[18px] leading-tight font-semibold tracking-[-0.01em] text-charcoal; font-family: var(--font-dm-sans), var(--font-inter), system-ui, sans-serif; }
   .body-sm { @apply text-[13px] leading-relaxed text-muted; }
   .num { font-variant-numeric: tabular-nums; }
 
@@ -58,7 +59,7 @@ body { font-family: var(--font-manrope), var(--font-inter), system-ui, sans-seri
   }
 
   .skeleton {
-    @apply relative overflow-hidden bg-[#efede8] rounded-lg;
+    @apply relative overflow-hidden bg-[#eaf1ef] rounded-lg;
   }
   .skeleton::after {
     content: '';

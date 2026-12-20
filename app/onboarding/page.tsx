@@ -25,7 +25,7 @@ export default function OnboardingPage() {
   }, []);
 
   useEffect(() => {
-    if (!loading && me) router.replace('/overview/');
+    if (!loading && me) router.replace('/calendar/');
   }, [loading, me, router]);
 
   const start = async () => {
@@ -33,7 +33,7 @@ export default function OnboardingPage() {
     setBusy(true);
     try {
       const ok = await createBusiness(businessName.trim(), ownerName.trim() || email.split('@')[0]);
-      if (ok) router.replace('/overview/');
+      if (ok) router.replace('/calendar/');
     } finally { setBusy(false); }
   };
 

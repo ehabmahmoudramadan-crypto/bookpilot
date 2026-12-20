@@ -33,7 +33,7 @@ export default function LoginPage() {
     try {
       const { error } = await sb.auth.signInWithPassword({ email: mail, password: pass });
       if (error) { toast.error(error.message); return; }
-      window.location.assign(`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/overview/`);
+      window.location.assign(`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/calendar/`);
     } finally { setBusy(false); }
   };
 
@@ -48,7 +48,7 @@ export default function LoginPage() {
       if (data.session) {
         const { error: rpcError } = await sb.rpc('bp_create_business', { p_name: businessName.trim(), p_owner: name.trim() });
         if (rpcError) { toast.error(rpcError.message); return; }
-        window.location.assign(`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/overview/`);
+        window.location.assign(`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/calendar/`);
       } else {
         setNotice(`Check ${email} for the confirmation link, then sign in. Your workspace "${businessName}" is created on first sign-in.`);
         setMode('signin');

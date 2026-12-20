@@ -5,11 +5,12 @@ import { useRouter, usePathname } from 'next/navigation';
 import { toast } from 'sonner';
 import { getSupabase, supabaseConfigured } from '@/lib/supabase/client';
 import type {
-  Activity, Availability, Booking, Business, Customer, Payment, Service, ServiceStaff, Staff, TimeOff,
+  Activity, Availability, Booking, Branch, Business, Customer, Payment, Service, ServiceStaff, Staff, TimeOff,
 } from '@/lib/types';
 import { ACTIVE_STATUSES, dayKey, durationOf, isLive } from '@/lib/booking';
 
 export interface Db {
+  branches: Branch[];
   staff: Staff[];
   services: Service[];
   service_staff: ServiceStaff[];
@@ -22,7 +23,7 @@ export interface Db {
 }
 
 const EMPTY: Db = {
-  staff: [], services: [], service_staff: [], availability: [], time_off: [],
+  branches: [], staff: [], services: [], service_staff: [], availability: [], time_off: [],
   customers: [], bookings: [], payments: [], activity: [],
 };
 

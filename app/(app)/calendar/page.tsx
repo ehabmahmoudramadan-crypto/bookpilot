@@ -1,6 +1,6 @@
 'use client';
-import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, CalendarDays, Columns3 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Plus, CalendarDays, Columns3, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { useBook, useDerived } from '@/lib/data/store';
 import { PageHeader } from '@/components/page-header';
@@ -42,28 +42,26 @@ export default function CalendarPage() {
   const bookingsFor = (key: string, staffId: string | null) =>
     d.bookingsOn(key).filter((b) => (staffId ? b.staff_id === staffId : true)).filter((b) => b.status !== 'cancelled');
 
-  const onDrop = async (e: React.DragEvent<HTMLDivElement>, column: { key: string; staffId: string | null }) => {
-    e.preventDefault();
-    const id = dragId || e.dataTransfer.getData('text/plain');
-    setDragId(null);
-    const booking = db.bookings.find((b) => b.id === id);
+  const dragRef = useRef<{ id: string; x: number; y: number; active: boolean } | null>(null);
+  const justDragged = useRef(false);
+
+  const moveTo = useCallback(async (bookingId: string, column: { key: string; staffId: string | null }, clientY: number, rect: DOMRect) => {
+    const booking = db.bookings.find((b) => b.id === bookingId);
     if (!booking) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const offsetY = e.clientY - rect.top;
-    const minutes = Math.round(((hours.start * 60 + (offsetY / ROW_H) * 60) / (business?.slot_step_min ?? 15))) * (business?.slot_step_min ?? 15);
+    const offsetY = clientY - rect.top;
+    const step = business?.slot_step_min ?? 15;
+    const minutes = Math.round((hours.start * 60 + (offsetY / ROW_H) * 60) / step) * step;
     const clamped = Math.max(hours.start * 60, Math.min(hours.end * 60 - durationOf(booking), minutes));
     const [y, m, dd] = column.key.split('-').map(Number);
     const start = zonedToUtc(y, m, dd, Math.floor(clamped / 60), clamped % 60, tz);
     const end = new Date(start.getTime() + durationOf(booking) * 60000);
     const staffId = column.staffId ?? booking.staff_id;
     if (start.getTime() === new Date(booking.starts_at).getTime() && staffId === booking.staff_id) return;
-
     const clash = db.bookings.some((b) =>
       b.id !== booking.id && b.staff_id === staffId &&
       ['pending', 'confirmed', 'completed'].includes(b.status) &&
       overlaps(start, end, new Date(b.starts_at), new Date(b.ends_at)));
     if (clash) { toast.error('That staff member already has a booking at that time'); return; }
-
     const ok = await update('bookings', booking.id, {
       starts_at: start.toISOString(), ends_at: end.toISOString(), staff_id: staffId, rescheduled_from: booking.id,
     });
@@ -71,6 +69,45 @@ export default function CalendarPage() {
       toast.success(`Moved ${booking.reference} to ${dayLabel(start, tz)} ${timeLabel(start, tz)}`);
       logActivity('booking', `${booking.reference} moved to ${dayLabel(start, tz)} at ${timeLabel(start, tz)}`, booking.id);
     }
+  }, [db.bookings, business?.slot_step_min, hours.start, hours.end, tz, update, logActivity]);
+
+  const startDrag = (e: React.PointerEvent, booking: Booking) => {
+    if (e.button !== 0) return;
+    dragRef.current = { id: booking.id, x: e.clientX, y: e.clientY, active: false };
+    const move = (ev: PointerEvent) => {
+      const d0 = dragRef.current;
+      if (!d0) return;
+      if (!d0.active && Math.hypot(ev.clientX - d0.x, ev.clientY - d0.y) > 4) { d0.active = true; setDragId(d0.id); }
+    };
+    const up = async (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move);
+      const d0 = dragRef.current;
+      dragRef.current = null;
+      setDragId(null);
+      if (!d0 || !d0.active) return;
+      justDragged.current = true;
+      setTimeout(() => { justDragged.current = false; }, 300);
+      const col = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest('[data-col]') as HTMLElement | null;
+      if (!col) return;
+      await moveTo(d0.id, { key: col.dataset.col as string, staffId: col.dataset.staff || null }, ev.clientY, col.getBoundingClientRect());
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up, { once: true });
+  };
+
+  // open hours for the column, drawn behind the appointments so free time is obvious
+  const freeBands = (key: string, staffId: string | null) => {
+    const weekday = new Date(`${key}T12:00:00Z`).getUTCDay();
+    const ids = staffId ? [staffId] : visibleStaff.map((s) => s.id);
+    const rows = db.availability.filter((a) => ids.includes(a.staff_id) && a.weekday === weekday);
+    return rows
+      .map((r) => {
+        const startMin = Math.max(r.start_min, hours.start * 60);
+        const endMin = Math.min(r.end_min, hours.end * 60);
+        if (endMin <= startMin) return null;
+        return { top: ((startMin - hours.start * 60) / 60) * ROW_H, height: ((endMin - startMin) / 60) * ROW_H };
+      })
+      .filter(Boolean) as { top: number; height: number }[];
   };
 
   const shift = (dir: number) => setAnchor((a) => addDays(a, mode === 'week' ? dir * 7 : dir));
@@ -99,6 +136,8 @@ export default function CalendarPage() {
         }
       />
 
+      <NextUp bookings={db.bookings} staffName={(id) => d.staffById[id]?.name ?? 'the team'} serviceName={(id) => d.serviceById[id]?.name ?? 'Appointment'} tz={tz} onOpen={setSelected} />
+
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
         <button onClick={() => setStaffFilter('all')} className={cn('rounded-full border px-3 py-1 text-[11.5px] font-semibold transition-colors', staffFilter === 'all' ? 'border-charcoal bg-charcoal text-white' : 'border-line bg-surface text-muted hover:text-charcoal')}>Everyone</button>
         {activeStaff.map((s) => (
@@ -110,7 +149,7 @@ export default function CalendarPage() {
         <Badge tone="outline" className="ml-auto">{mode === 'week' ? '7 days' : '1 day'} · {hours.start}:00–{hours.end}:00 {tz.split('/')[1]?.replace('_', ' ')}</Badge>
       </div>
 
-      <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
+      <div key={`${mode}-${weekKey}`} className="animate-fade-in overflow-hidden rounded-card border border-line bg-surface shadow-card">
         <div className="flex border-b border-line">
           <div className="w-[62px] shrink-0 border-r border-line bg-canvas/50" />
           {columns.map((c) => (
@@ -135,12 +174,20 @@ export default function CalendarPage() {
             return (
               <div
                 key={`${c.key}-${c.staffId ?? 'all'}`}
-                className={cn('relative flex-1 border-r border-line last:border-r-0', c.key === todayKey(tz) && 'bg-primary-soft/20')}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => onDrop(e, c)}
+                data-col={c.key}
+                data-staff={c.staffId ?? ''}
+                className={cn('relative flex-1 border-r border-line last:border-r-0', c.key === todayKey(tz) && 'bg-primary-soft/30')}
               >
                 {Array.from({ length: hours.end - hours.start }).map((_, i) => (
                   <div key={i} style={{ height: ROW_H }} className="border-b border-line/70" />
+                ))}
+                {/* open hours, so free time reads as clearly as booked time */}
+                {freeBands(c.key, c.staffId).map((band) => (
+                  <div
+                    key={`${band.top}-${band.height}`}
+                    className="pointer-events-none absolute inset-x-0.5 rounded-[7px] border border-dashed border-[#0F9D83]/25 bg-[#BFE9DC]/25"
+                    style={{ top: band.top, height: band.height }}
+                  />
                 ))}
                 {rows.map((b) => {
                   const top = ((minutesInZone(b.starts_at, tz) - hours.start * 60) / 60) * ROW_H;
@@ -152,13 +199,11 @@ export default function CalendarPage() {
                   return (
                     <button
                       key={b.id}
-                      draggable
-                      onDragStart={(e) => { setDragId(b.id); e.dataTransfer.setData('text/plain', b.id); }}
-                      onDragEnd={() => setDragId(null)}
-                      onClick={() => setSelected(b)}
+                      onPointerDown={(e) => startDrag(e, b)}
+                      onClick={() => { if (justDragged.current) return; setSelected(b); }}
                       style={{ top, height, borderLeftColor: color, background: `${color}14` }}
                       className={cn(
-                        'absolute inset-x-1 cursor-grab overflow-hidden rounded-[7px] border-l-[3px] px-1.5 py-1 text-left transition-shadow hover:shadow-lift active:cursor-grabbing',
+                        'absolute inset-x-1 cursor-grab touch-none overflow-hidden rounded-[7px] border-l-[3px] px-1.5 py-1 text-left shadow-[0_1px_2px_rgba(22,78,69,0.08)] transition-shadow hover:shadow-lift active:cursor-grabbing',
                         b.status === 'pending' && 'ring-1 ring-[#E0A24A]/60',
                         b.status === 'completed' && 'opacity-75',
                         dragId === b.id && 'opacity-40',
@@ -187,5 +232,44 @@ export default function CalendarPage() {
       <BookingDetail booking={selected} open={Boolean(selected)} onClose={() => setSelected(null)} />
       <NewBookingDialog open={creating} onOpenChange={setCreating} defaults={{ dateKey: anchor }} />
     </>
+  );
+}
+
+
+function NextUp({ bookings, staffName, serviceName, tz, onOpen }: {
+  bookings: Booking[];
+  staffName: (id: string) => string;
+  serviceName: (id: string) => string;
+  tz: string;
+  onOpen: (b: Booking) => void;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  const next = bookings
+    .filter((b) => (b.status === 'confirmed' || b.status === 'pending') && new Date(b.starts_at).getTime() > now)
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
+
+  if (!next) return null;
+  const ms = new Date(next.starts_at).getTime() - now;
+  const hours = Math.floor(ms / 3600000);
+  const minutes = Math.round((ms % 3600000) / 60000);
+  const label = hours >= 24 ? `in ${Math.round(hours / 24)} days` : hours > 0 ? `in ${hours}h ${minutes}m` : `in ${Math.max(1, minutes)}m`;
+
+  return (
+    <button onClick={() => onOpen(next)} className="mb-3 flex w-full items-center gap-3 rounded-card border border-primary/25 bg-primary-soft/60 px-4 py-2.5 text-left transition-colors hover:bg-primary-soft">
+      <span className="relative flex h-2 w-2">
+        <span className="absolute inline-flex h-full w-full animate-pulse-dot rounded-full bg-primary" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+      </span>
+      <span className="text-[12.5px] font-semibold text-charcoal">Next appointment {label}</span>
+      <span className="min-w-0 flex-1 truncate text-[12px] text-muted">
+        {serviceName(next.service_id)} with {staffName(next.staff_id)} · {dayLabel(next.starts_at, tz)} {timeLabel(next.starts_at, tz)}
+      </span>
+      <span className="flex items-center gap-1 text-[11.5px] font-semibold text-primary-ink"><Clock className="h-3.5 w-3.5" /> open</span>
+    </button>
   );
 }

@@ -11,13 +11,15 @@ const config: Config = {
         primary: { DEFAULT: 'var(--primary)', soft: 'var(--primary-soft)', ink: 'var(--primary-ink)' },
         lavender: 'var(--lavender)',
         mint: 'var(--mint)',
+        accent: 'var(--accent)',
         line: 'var(--line)',
         muted: 'var(--muted)',
         subtle: 'var(--subtle)',
       },
       fontFamily: {
-        sans: ['var(--font-manrope)', 'var(--font-inter)', 'system-ui', 'sans-serif'],
-        arabic: ['var(--font-alexandria)', 'sans-serif'],
+        sans: ['var(--font-inter)', 'var(--font-dm-sans)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-dm-sans)', 'var(--font-inter)', 'system-ui', 'sans-serif'],
+        arabic: ['var(--font-arabic)', 'sans-serif'],
       },
       borderRadius: {
         card: 'var(--radius-card)',

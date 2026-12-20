@@ -27,6 +27,18 @@ export interface Business {
   created_at: string;
 }
 
+export interface Branch {
+  id: string;
+  business_id: string;
+  name: string;
+  address: string | null;
+  phone: string | null;
+  timezone: string | null;
+  notes: string | null;
+  active: boolean;
+  created_at: string;
+}
+
 export interface Staff {
   id: string;
   business_id: string;
@@ -39,6 +51,7 @@ export interface Staff {
   color: string;
   bio: string | null;
   active: boolean;
+  branch_id: string | null;
   created_at: string;
 }
 
@@ -113,6 +126,7 @@ export interface Booking {
   rescheduled_from: string | null;
   cancel_reason: string | null;
   cancelled_at: string | null;
+  branch_id: string | null;
   created_at: string;
 }
 
