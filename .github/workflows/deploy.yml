@@ -19,26 +19,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Unpack the newest source archive
+        run: |
+          mkdir -p src
+          ARCHIVE=$(ls -1v source*.tar.gz | tail -n 1)
+          echo "unpacking $ARCHIVE"
+          tar -xzf "$ARCHIVE" -C src
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
       - name: Install
-        run: npm ci
+        working-directory: src
+        run: npm ci --no-audit --no-fund
       - name: Build the static export
-        run: npm run build
+        working-directory: src
         env:
           NEXT_PUBLIC_BASE_PATH: /bookpilot
           NEXT_PUBLIC_SUPABASE_URL: https://upwroomfdghoipaegyrz.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_mPOEaDiEZj2G-uSS-hmDjw_oP5KoA0t
           NEXT_PUBLIC_DEMO_EMAIL: demo@bookpilot.app
           NEXT_PUBLIC_DEMO_PASSWORD: BookPilot2026!
+        run: npm run build
       - name: Pages marker
-        run: touch out/.nojekyll
+        run: touch src/out/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: out
+          path: src/out
   deploy:
     needs: build
     runs-on: ubuntu-latest
